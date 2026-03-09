@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="BulkUp" />
+  <title>BulkUp - Kilo Alma Rehberi</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { background: #0f0c29; font-family: 'Trebuchet MS', sans-serif; color: #f0f0f0; overscroll-behavior: none; }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    ::-webkit-scrollbar { display: none; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+const meals = {
+  "Pazartesi": {
+    kahvalti: { ad: "Yulaf ezmesi + muz + bal + tam yağlı süt", kalori: 520 },
+    ogle:     { ad: "Tavuk göğsü + pirinç pilav + zeytinyağlı salata", kalori: 680 },
+    aksam:    { ad: "Izgara somon + mercimek çorbası + ekmek", kalori: 750 },
+    ara:      { ad: "Fıstık ezmeli tost + muz", kalori: 320 },
+  },
+  "Salı": {
+    kahvalti: { ad: "3 yumurtalı omlet + peynir + tam buğday ekmek", kalori: 560 },
+    ogle:     { ad: "Et sote + bulgur pilavı + yoğurt", kalori: 720 },
+    aksam:    { ad: "Makarna bolonez + rendelenmiş peynir", kalori: 780 },
+    ara:      { ad: "Karma kuruyemiş + kuru üzüm", kalori: 300 },
+  },
+  "Çarşamba": {
+    kahvalti: { ad: "Tam buğday pancake + akçaağaç şurubu + yoğurt", kalori: 580 },
+    ogle:     { ad: "Köfte + patates püresi + salata", kalori: 700 },
+    aksam:    { ad: "Kuzu güveç + pirinç + çorba", kalori: 800 },
+    ara:      { ad: "Avokado ezmeli kraker + süt", kalori: 340 },
+  },
+  "Perşembe": {
+    kahvalti: { ad: "Granola + yoğurt + taze meyve", kalori: 510 },
+    ogle:     { ad: "Ton balıklı makarna + zeytinyağı", kalori: 690 },
+    aksam:    { ad: "Tavuk şiş + pilav + ayran", kalori: 760 },
+    ara:      { ad: "Peynirli gözleme + çay", kalori: 310 },
+  },
+  "Cuma": {
+    kahvalti: { ad: "Menemen (3 yumurta) + ekmek + zeytin", kalori: 590 },
+    ogle:     { ad: "Kuru fasulye + pirinç + ekmek", kalori: 710 },
+    aksam:    { ad: "Balık fırında + sebze graten", kalori: 740 },
+    ara:      { ad: "Protein bar + muz + süt", kalori: 350 },
+  },
+  "Cumartesi": {
+    kahvalti: { ad: "Kahvaltı tabağı (peynir, zeytin, domates, sucuk, yumurta)", kalori: 650 },
+    ogle:     { ad: "Döner + ayran + salata", kalori: 730 },
+    aksam:    { ad: "Lahmacun + yoğurt çorbası", kalori: 770 },
+    ara:      { ad: "Çikolatalı süt + bisküvi", kalori: 330 },
+  },
+  "Pazar": {
+    kahvalti: { ad: "Fransız tostu + nutella + süt", kalori: 620 },
+    ogle:     { ad: "Et kavurma + bulgur + cacık", kalori: 760 },
+    aksam:    { ad: "Kuzu pirzola + patates + salata", kalori: 810 },
+    ara:      { ad: "Humus + tam buğday kraker", kalori: 290 },
+  },
+};
+
+const gunler = ["Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"];
+const ogunlar = ["kahvalti","ara","ogle","aksam"];
+const ogunIkon = { kahvalti:"🌅", ara:"🍎", ogle:"☀️", aksam:"🌙" };
+const ogunAd  = { kahvalti:"Kahvaltı", ara:"Ara Öğün", ogle:"Öğle", aksam:"Akşam" };
+
+const tarifler = [
+  { ad:"Yüksek Kalorili Yulaf Ezmesi", malzemeler:["1 bardak yulaf","1,5 bardak tam yağlı süt","1 muz","2 kaşık fıstık ezmesi","1 kaşık bal"], hazirlik:"Yulafı sütle pişir, üzerine muz, fıstık ezmesi ve bal ekle.", kalori:620, sure:"10 dk" },
+  { ad:"Protein Bombalı Omlet", malzemeler:["4 yumurta","50g kaşar peyniri","2 dilim sucuk","1 domates","Tereyağı"], hazirlik:"Tereyağında sucukları kavur, yumurtaları ekle. Peynir ve domatesi üstüne koy, kapat.", kalori:580, sure:"15 dk" },
+  { ad:"Güçlendirici Smoothie", malzemeler:["2 muz","250ml tam yağlı süt","2 kaşık yoğurt","1 kaşık bal","1 avuç yulaf"], hazirlik:"Tüm malzemeleri blenderda karıştır. Hemen tüket.", kalori:480, sure:"5 dk" },
+  { ad:"Fıstık Ezmeli Tost", malzemeler:["2 dilim tam buğday ekmek","3 kaşık fıstık ezmesi","1 muz","Bal"], hazirlik:"Ekmeği kızart, fıstık ezmesi sür, muz diz ve bal gezdirerek servis et.", kalori:450, sure:"5 dk" },
+];
+
+// LocalStorage yardımcıları
+const lsGet = (key, def) => { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch(e) { return def; } };
+const lsSet = (key, val) => { try { localStorage.setItem(key, JSON.stringify(val)); } catch(e) {} };
+
+function App() {
+  const [sayfa, setSayfa]         = useState("plan");
+  const [gun, setGun]             = useState("Pazartesi");
+  const [su, setSu]               = useState(() => lsGet("bu-su", 0));
+  const [tarif, setTarif]         = useState(null);
+  const [yenilenler, setYenilenler] = useState(() => lsGet("bu-ogunler", {}));
+  const [kilolar, setKilolar]     = useState(() => lsGet("bu-kilolar", {}));
+  const [kiloInput, setKiloInput] = useState("");
+  const [kaydMsg, setKaydMsg]     = useState(false);
+
+  useEffect(() => { lsSet("bu-ogunler", yenilenler); }, [yenilenler]);
+  useEffect(() => { lsSet("bu-kilolar", kilolar); }, [kilolar]);
+  useEffect(() => { lsSet("bu-su", su); }, [su]);
+
+  const yendi = (g, o) => !!yenilenler[`${g}-${o}`];
+  const toggle = (g, o) => setYenilenler(p => ({ ...p, [`${g}-${o}`]: !p[`${g}-${o}`] }));
+  const gunKalori = (g) => ogunlar.reduce((a, o) => yendi(g, o) ? a + meals[g][o].kalori : a, 0);
+  const topKalori = gunKalori(gun);
+  const hedef = 3000;
+  const hedefSu = 8;
+
+  const kiloKaydet = () => {
+    const v = parseFloat(kiloInput.replace(",", "."));
+    if (!isNaN(v) && v > 20 && v < 300) {
+      setKilolar(p => ({ ...p, [gun]: v }));
+      setKiloInput("");
+      setKaydMsg(true);
+      setTimeout(() => setKaydMsg(false), 2000);
+    }
+  };
+
+  const mevcutKilolar = gunler.map(g => kilolar[g]).filter(Boolean);
+  const gW = 300, gH = 130;
+  const minK = mevcutKilolar.length ? Math.min(...mevcutKilolar) - 0.8 : 65;
+  const maxK = mevcutKilolar.length ? Math.max(...mevcutKilolar) + 0.8 : 75;
+  const noktalar = gunler.map((g, i) => {
+    const k = kilolar[g]; if (!k) return null;
+    return { x: (i/(gunler.length-1))*gW, y: gH - ((k-minK)/(maxK-minK))*gH, k, g };
+  }).filter(Boolean);
+  const pathD = noktalar.length > 1 ? noktalar.map((n,i) => `${i===0?"M":"L"} ${n.x} ${n.y}`).join(" ") : null;
+
+  const S = {
+    wrap: { minHeight:"100vh", background:"linear-gradient(135deg,#0f0c29 0%,#1a1a2e 40%,#16213e 100%)", paddingBottom:85 },
+    header: { background:"rgba(255,255,255,0.04)", backdropFilter:"blur(20px)", borderBottom:"1px solid rgba(255,255,255,0.08)", padding:"18px 20px 14px", position:"sticky", top:0, zIndex:100 },
+    hInner: { maxWidth:480, margin:"0 auto", display:"flex", alignItems:"center", gap:12 },
+    logo: { width:42, height:42, borderRadius:12, background:"linear-gradient(135deg,#f7971e,#ffd200)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:22, boxShadow:"0 4px 15px rgba(247,151,30,0.4)" },
+    content: { maxWidth:480, margin:"0 auto", padding:"0 16px" },
+    card: (active) => ({ marginBottom:10, padding:"14px 16px", borderRadius:14, background: active ? "rgba(74,222,128,0.07)" : "rgba(255,255,255,0.04)", border:`1px solid ${active ? "rgba(74,222,128,0.3)" : "rgba(255,255,255,0.07)"}`, cursor:"pointer", transition:"all 0.2s" }),
+    navBar: { position:"fixed", bottom:0, left:0, right:0, background:"rgba(15,12,41,0.97)", backdropFilter:"blur(20px)", borderTop:"1px solid rgba(255,255,255,0.08)", display:"flex", justifyContent:"space-around", padding:"10px 0 16px" },
+    navBtn: (active) => ({ display:"flex", flexDirection:"column", alignItems:"center", gap:4, background:"none", border:"none", cursor:"pointer", color: active ? "#ffd200" : "rgba(255,255,255,0.35)", transform: active ? "scale(1.1)" : "scale(1)", transition:"all 0.2s" }),
+  };
+
+  return (
+    <div style={S.wrap}>
+      {/* HEADER */}
+      <div style={S.header}>
+        <div style={S.hInner}>
+          <div style={S.logo}>💪</div>
+          <div>
+            <div style={{ fontSize:20, fontWeight:700 }}>BulkUp</div>
+            <div style={{ fontSize:11, color:"#f7971e", letterSpacing:1, textTransform:"uppercase" }}>Kilo Alma Rehberi</div>
+          </div>
+          <div style={{ marginLeft:"auto", textAlign:"right" }}>
+            <div style={{ fontSize:11, color:"rgba(255,255,255,0.4)" }}>Günlük Hedef</div>
+            <div style={{ fontSize:16, fontWeight:700, color:"#ffd200" }}>{hedef} kcal</div>
+          </div>
+        </div>
+      </div>
+
+      <div style={S.content}>
+
+        {/* ── PLAN ── */}
+        {sayfa === "plan" && (
+          <div style={{ paddingTop:20 }}>
+            {/* Günler */}
+            <div style={{ display:"flex", gap:8, overflowX:"auto", paddingBottom:8, scrollbarWidth:"none" }}>
+              {gunler.map(g => (
+                <button key={g} onClick={() => setGun(g)} style={{
+                  padding:"8px 14px", borderRadius:20, border:"none", cursor:"pointer", fontSize:13, whiteSpace:"nowrap",
+                  background: gun===g ? "linear-gradient(135deg,#f7971e,#ffd200)" : "rgba(255,255,255,0.07)",
+                  color: gun===g ? "#0f0c29" : "rgba(255,255,255,0.7)",
+                  fontWeight: gun===g ? 700 : 500,
+                  boxShadow: gun===g ? "0 4px 15px rgba(247,151,30,0.4)" : "none",
+                  position:"relative",
+                }}>
+                  {g.substring(0,3)}
+                  {gunKalori(g) > 0 && <span style={{ position:"absolute", top:-3, right:-3, width:8, height:8, borderRadius:"50%", background:"#4ade80", border:"1.5px solid #0f0c29" }} />}
+                </button>
+              ))}
+            </div>
+
+            {/* Kalori bar */}
+            <div style={{ margin:"14px 0", padding:"14px 18px", borderRadius:14, background:"rgba(255,255,255,0.05)", border:"1px solid rgba(255,255,255,0.08)" }}>
+              <div style={{ display:"flex", justifyContent:"space-between", marginBottom:8 }}>
+                <span style={{ fontSize:13, color:"rgba(255,255,255,0.5)" }}>Yenilen Kalori</span>
+                <span style={{ fontWeight:700, color: topKalori>=hedef ? "#4ade80" : "#ffd200" }}>{topKalori} / {hedef} kcal</span>
+              </div>
+              <div style={{ height:8, background:"rgba(255,255,255,0.1)", borderRadius:4, overflow:"hidden" }}>
+                <div style={{ height:"100%", width:`${Math.min((topKalori/hedef)*100,100)}%`, background: topKalori>=hedef ? "linear-gradient(90deg,#4ade80,#22c55e)" : "linear-gradient(90deg,#f7971e,#ffd200)", borderRadius:4, transition:"width 0.5s" }} />
+              </div>
+              {topKalori >= hedef && <div style={{ marginTop:6, fontSize:12, color:"#4ade80", textAlign:"center" }}>🎉 Günlük kalori hedefine ulaştın!</div>}
+            </div>
+
+            {/* Öğünler */}
+            {ogunlar.map(o => {
+              const aktif = yendi(gun, o);
+              return (
+                <div key={o} onClick={() => toggle(gun, o)} style={S.card(aktif)}>
+                  <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+                    <div style={{ display:"flex", alignItems:"center", gap:10 }}>
+                      <span style={{ fontSize:20 }}>{ogunIkon[o]}</span>
+                      <div>
+                        <div style={{ fontSize:10, color:"rgba(255,255,255,0.35)", textTransform:"uppercase", letterSpacing:1 }}>{ogunAd[o]}</div>
+                        <div style={{ fontSize:13, fontWeight:500, marginTop:2, color: aktif ? "rgba(255,255,255,0.4)" : "#f0f0f0", textDecoration: aktif ? "line-through" : "none" }}>
+                          {meals[gun][o].ad}
+                        </div>
+                      </div>
+                    </div>
+                    <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+                      <div style={{ padding:"3px 9px", borderRadius:8, fontSize:12, fontWeight:700, background: aktif ? "rgba(74,222,128,0.15)" : "rgba(247,151,30,0.15)", color: aktif ? "#4ade80" : "#ffd200" }}>{meals[gun][o].kalori} kal</div>
+                      <div style={{ width:26, height:26, borderRadius:"50%", background: aktif ? "linear-gradient(135deg,#4ade80,#22c55e)" : "rgba(255,255,255,0.1)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:13, fontWeight:700, color: aktif ? "#0f0c29" : "rgba(255,255,255,0.4)", boxShadow: aktif ? "0 2px 10px rgba(74,222,128,0.35)" : "none", transition:"all 0.2s" }}>
+                        {aktif ? "✓" : "○"}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* Kilo kayıt */}
+            <div style={{ marginTop:14, padding:"16px", borderRadius:14, background:"rgba(139,92,246,0.07)", border:"1px solid rgba(139,92,246,0.22)" }}>
+              <div style={{ fontSize:13, color:"rgba(255,255,255,0.5)", marginBottom:10 }}>⚖️ {gun} için kilonu kaydet</div>
+              <div style={{ display:"flex", gap:10 }}>
+                <input type="number" placeholder="ör: 72.5" value={kiloInput}
+                  onChange={e => setKiloInput(e.target.value)}
+                  onKeyDown={e => e.key==="Enter" && kiloKaydet()}
+                  style={{ flex:1, padding:"10px 14px", borderRadius:10, background:"rgba(255,255,255,0.08)", border:"1px solid rgba(255,255,255,0.12)", color:"#f0f0f0", fontSize:15, outline:"none" }} />
+                <button onClick={kiloKaydet} style={{ padding:"10px 18px", borderRadius:10, border:"none", cursor:"pointer", background:"linear-gradient(135deg,#8b5cf6,#a78bfa)", color:"#fff", fontWeight:700, fontSize:14, boxShadow:"0 4px 15px rgba(139,92,246,0.4)" }}>Kaydet</button>
+              </div>
+              {kilolar[gun] && (
+                <div style={{ marginTop:8, fontSize:13, color:"#a78bfa", fontWeight:600, display:"flex", alignItems:"center", gap:6 }}>
+                  ✓ {gun}: {kilolar[gun]} kg
+                  {kaydMsg && <span style={{ fontSize:11, color:"#4ade80", background:"rgba(74,222,128,0.15)", padding:"2px 8px", borderRadius:6 }}>💾 Kaydedildi!</span>}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ── KİLO TAKİBİ ── */}
+        {sayfa === "kilo" && (
+          <div style={{ paddingTop:22 }}>
+            <div style={{ textAlign:"center", marginBottom:4 }}>
+              <div style={{ fontSize:18, fontWeight:800 }}>📈 Kilo Takibi</div>
+              <div style={{ fontSize:12, color:"rgba(255,255,255,0.35)", marginTop:4 }}>Plan sekmesinden her günün kilosunu girebilirsin</div>
+            </div>
+
+            <div style={{ display:"flex", gap:10, margin:"16px 0" }}>
+              {[
+                { baslik:"Başlangıç", deger: mevcutKilolar.length ? `${mevcutKilolar[0]} kg` : "—", renk:"#4facfe" },
+                { baslik:"Güncel", deger: mevcutKilolar.length ? `${mevcutKilolar[mevcutKilolar.length-1]} kg` : "—", renk:"#a78bfa" },
+                { baslik:"Değişim", deger: mevcutKilolar.length>=2 ? `${(mevcutKilolar[mevcutKilolar.length-1]-mevcutKilolar[0])>=0?"+":""}${(mevcutKilolar[mevcutKilolar.length-1]-mevcutKilolar[0]).toFixed(1)} kg` : "—", renk:"#4ade80" },
+              ].map((k,i) => (
+                <div key={i} style={{ flex:1, padding:"13px 8px", borderRadius:13, textAlign:"center", background:"rgba(255,255,255,0.04)", border:"1px solid rgba(255,255,255,0.08)" }}>
+                  <div style={{ fontSize:10, color:"rgba(255,255,255,0.35)", marginBottom:5 }}>{k.baslik}</div>
+                  <div style={{ fontSize:16, fontWeight:800, color:k.renk }}>{k.deger}</div>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ padding:"18px 14px", borderRadius:16, background:"rgba(255,255,255,0.04)", border:"1px solid rgba(255,255,255,0.08)", marginBottom:14 }}>
+              <div style={{ fontSize:11, color:"rgba(255,255,255,0.35)", marginBottom:12, textTransform:"uppercase", letterSpacing:1 }}>Haftalık Kilo Grafiği</div>
+              {noktalar.length === 0 ? (
+                <div style={{ textAlign:"center", padding:"28px 0", color:"rgba(255,255,255,0.2)", fontSize:13 }}>
+                  Henüz kilo kaydı yok.<br/>Plan sekmesinden her gün kilonu gir.
+                </div>
+              ) : (
+                <svg width="100%" viewBox={`-10 -15 ${gW+20} ${gH+40}`} style={{ overflow:"visible" }}>
+                  <defs>
+                    <linearGradient id="kg" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="#8b5cf6"/><stop offset="100%" stopColor="#a78bfa"/>
+                    </linearGradient>
+                    <linearGradient id="ag" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stopColor="#8b5cf6" stopOpacity="0.25"/><stop offset="100%" stopColor="#8b5cf6" stopOpacity="0"/>
+                    </linearGradient>
+                  </defs>
+                  {[0,0.33,0.66,1].map((t,i) => <line key={i} x1={0} y1={t*gH} x2={gW} y2={t*gH} stroke="rgba(255,255,255,0.05)" strokeWidth="1"/>)}
+                  {noktalar.length > 1 && (
+                    <polygon points={`${noktalar[0].x},${gH} ${noktalar.map(n=>`${n.x},${n.y}`).join(" ")} ${noktalar[noktalar.length-1].x},${gH}`} fill="url(#ag)" />
+                  )}
+                  {pathD && <path d={pathD} fill="none" stroke="url(#kg)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>}
+                  {noktalar.map((n,i) => (
+                    <g key={i}>
+                      <circle cx={n.x} cy={n.y} r="5" fill="#a78bfa" stroke="#0f0c29" strokeWidth="2"/>
+                      <text x={n.x} y={n.y-10} textAnchor="middle" fill="#c4b5fd" fontSize="10" fontWeight="700">{n.k}</text>
+                    </g>
+                  ))}
+                  {gunler.map((g,i) => (
+                    <text key={g} x={(i/(gunler.length-1))*gW} y={gH+20} textAnchor="middle" fill={kilolar[g]?"#a78bfa":"rgba(255,255,255,0.18)"} fontSize="10" fontWeight={kilolar[g]?"700":"400"}>{g.substring(0,3)}</text>
+                  ))}
+                </svg>
+              )}
+            </div>
+
+            <div style={{ fontSize:11, color:"rgba(255,255,255,0.35)", textTransform:"uppercase", letterSpacing:1, marginBottom:8 }}>Günlük Kayıtlar</div>
+            {gunler.map((g, i) => {
+              const k = kilolar[g];
+              const onceki = gunler.slice(0,i).reverse().find(x => kilolar[x]);
+              const fark = k && onceki ? (k - kilolar[onceki]).toFixed(1) : null;
+              return (
+                <div key={g} onClick={() => { setGun(g); setSayfa("plan"); }} style={{ marginBottom:7, padding:"11px 15px", borderRadius:11, cursor:"pointer", background:"rgba(255,255,255,0.03)", border:"1px solid rgba(255,255,255,0.06)", display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+                  <span style={{ fontSize:13, fontWeight:500 }}>{g}</span>
+                  <div style={{ display:"flex", alignItems:"center", gap:10 }}>
+                    {fark !== null && <span style={{ fontSize:11, fontWeight:600, color: parseFloat(fark)>=0 ? "#4ade80" : "#f87171" }}>{parseFloat(fark)>=0?"+":""}{fark} kg</span>}
+                    <span style={{ fontSize:14, fontWeight:700, color: k ? "#a78bfa" : "rgba(255,255,255,0.18)" }}>{k ? `${k} kg` : "—"}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* ── SU ── */}
+        {sayfa === "su" && (
+          <div style={{ paddingTop:24, textAlign:"center" }}>
+            <div style={{ fontSize:16, color:"rgba(255,255,255,0.5)", marginBottom:8 }}>Günlük Su Takibi</div>
+            <div style={{ fontSize:13, color:"rgba(255,255,255,0.3)", marginBottom:32 }}>Hedef: {hedefSu} bardak</div>
+            <div style={{ position:"relative", width:180, height:180, margin:"0 auto 32px" }}>
+              <svg width="180" height="180" style={{ transform:"rotate(-90deg)" }}>
+                <circle cx="90" cy="90" r="75" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="12"/>
+                <circle cx="90" cy="90" r="75" fill="none" stroke="url(#suG)" strokeWidth="12"
+                  strokeDasharray={`${2*Math.PI*75}`}
+                  strokeDashoffset={`${2*Math.PI*75*(1-Math.min(su/hedefSu,1))}`}
+                  strokeLinecap="round" style={{ transition:"stroke-dashoffset 0.5s" }}/>
+                <defs><linearGradient id="suG" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stopColor="#4facfe"/><stop offset="100%" stopColor="#00f2fe"/></linearGradient></defs>
+              </svg>
+              <div style={{ position:"absolute", top:"50%", left:"50%", transform:"translate(-50%,-50%)", textAlign:"center" }}>
+                <div style={{ fontSize:38 }}>💧</div>
+                <div style={{ fontSize:28, fontWeight:800 }}>{su}</div>
+                <div style={{ fontSize:12, color:"rgba(255,255,255,0.4)" }}>bardak</div>
+              </div>
+            </div>
+            <div style={{ display:"flex", flexWrap:"wrap", justifyContent:"center", gap:10, marginBottom:28 }}>
+              {Array.from({length:hedefSu}).map((_,i) => (
+                <button key={i} onClick={() => setSu(i+1)} style={{ width:48, height:56, borderRadius:12, border:"none", cursor:"pointer", background: i<su ? "linear-gradient(135deg,#4facfe,#00f2fe)" : "rgba(255,255,255,0.07)", fontSize:22, transition:"all 0.2s", boxShadow: i<su ? "0 4px 15px rgba(79,172,254,0.4)" : "none", transform: i<su ? "scale(1.05)" : "scale(1)" }}>💧</button>
+              ))}
+            </div>
+            <div style={{ display:"flex", gap:12, justifyContent:"center" }}>
+              <button onClick={() => setSu(Math.max(0,su-1))} style={{ padding:"12px 24px", borderRadius:12, border:"none", cursor:"pointer", background:"rgba(255,255,255,0.08)", color:"#f0f0f0", fontSize:14, fontWeight:600 }}>- Çıkar</button>
+              <button onClick={() => setSu(Math.min(hedefSu,su+1))} style={{ padding:"12px 24px", borderRadius:12, border:"none", cursor:"pointer", background:"linear-gradient(135deg,#4facfe,#00f2fe)", color:"#0f0c29", fontSize:14, fontWeight:700, boxShadow:"0 4px 15px rgba(79,172,254,0.4)" }}>+ Bardak Ekle</button>
+            </div>
+            {su >= hedefSu && <div style={{ marginTop:24, padding:"14px 20px", borderRadius:14, background:"rgba(79,172,254,0.15)", border:"1px solid rgba(79,172,254,0.3)", color:"#4facfe", fontWeight:600 }}>🎉 Günlük su hedefine ulaştın!</div>}
+          </div>
+        )}
+
+        {/* ── TARİFLER ── */}
+        {sayfa === "tarifler" && (
+          <div style={{ paddingTop:20 }}>
+            {tarif === null ? (
+              <>
+                <div style={{ fontSize:13, color:"rgba(255,255,255,0.4)", marginBottom:16, textAlign:"center" }}>Kilo almana yardımcı tarifler</div>
+                {tarifler.map((t,i) => (
+                  <button key={i} onClick={() => setTarif(i)} style={{ width:"100%", marginBottom:12, padding:"18px", borderRadius:16, background:"rgba(255,255,255,0.04)", border:"1px solid rgba(255,255,255,0.08)", cursor:"pointer", textAlign:"left", color:"#f0f0f0" }}>
+                    <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start" }}>
+                      <div>
+                        <div style={{ fontSize:15, fontWeight:700, marginBottom:6 }}>{t.ad}</div>
+                        <div style={{ display:"flex", gap:8 }}>
+                          <span style={{ padding:"3px 10px", borderRadius:8, fontSize:12, background:"rgba(247,151,30,0.15)", color:"#ffd200" }}>⏱ {t.sure}</span>
+                          <span style={{ padding:"3px 10px", borderRadius:8, fontSize:12, background:"rgba(74,222,128,0.15)", color:"#4ade80" }}>🔥 {t.kalori} kcal</span>
+                        </div>
+                      </div>
+                      <span style={{ fontSize:20, color:"rgba(255,255,255,0.25)" }}>›</span>
+                    </div>
+                  </button>
+                ))}
+              </>
+            ) : (
+              <div>
+                <button onClick={() => setTarif(null)} style={{ padding:"8px 16px", borderRadius:10, border:"none", cursor:"pointer", background:"rgba(255,255,255,0.08)", color:"#f0f0f0", fontSize:13, marginBottom:20 }}>← Geri</button>
+                <div style={{ padding:"20px", borderRadius:16, background:"rgba(255,255,255,0.04)", border:"1px solid rgba(255,255,255,0.08)" }}>
+                  <div style={{ fontSize:19, fontWeight:800, marginBottom:14 }}>{tarifler[tarif].ad}</div>
+                  <div style={{ display:"flex", gap:10, marginBottom:18 }}>
+                    <span style={{ padding:"4px 12px", borderRadius:10, background:"rgba(247,151,30,0.15)", color:"#ffd200", fontSize:13 }}>⏱ {tarifler[tarif].sure}</span>
+                    <span style={{ padding:"4px 12px", borderRadius:10, background:"rgba(74,222,128,0.15)", color:"#4ade80", fontSize:13 }}>🔥 {tarifler[tarif].kalori} kcal</span>
+                  </div>
+                  <div style={{ fontSize:11, fontWeight:700, color:"rgba(255,255,255,0.35)", textTransform:"uppercase", letterSpacing:1, marginBottom:8 }}>Malzemeler</div>
+                  {tarifler[tarif].malzemeler.map((m,i) => (
+                    <div key={i} style={{ padding:"7px 12px", marginBottom:5, borderRadius:8, background:"rgba(255,255,255,0.04)", fontSize:13, display:"flex", alignItems:"center", gap:8 }}>
+                      <span style={{ color:"#ffd200" }}>•</span> {m}
+                    </div>
+                  ))}
+                  <div style={{ marginTop:16 }}>
+                    <div style={{ fontSize:11, fontWeight:700, color:"rgba(255,255,255,0.35)", textTransform:"uppercase", letterSpacing:1, marginBottom:8 }}>Hazırlanış</div>
+                    <div style={{ fontSize:13, lineHeight:1.7, color:"rgba(255,255,255,0.75)", padding:"12px", borderRadius:10, background:"rgba(255,255,255,0.04)" }}>
+                      {tarifler[tarif].hazirlik}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+      </div>
+
+      {/* NAV BAR */}
+      <div style={S.navBar}>
+        {[
+          { key:"plan", ikon:"🍽️", etiket:"Plan" },
+          { key:"kilo", ikon:"📈", etiket:"Kilo" },
+          { key:"su",   ikon:"💧", etiket:"Su" },
+          { key:"tarifler", ikon:"📖", etiket:"Tarifler" },
+        ].map(n => (
+          <button key={n.key} onClick={() => setSayfa(n.key)} style={S.navBtn(sayfa===n.key)}>
+            <span style={{ fontSize:22 }}>{n.ikon}</span>
+            <span style={{ fontSize:11, fontWeight: sayfa===n.key ? 700 : 400 }}>{n.etiket}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
